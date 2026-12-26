@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Tebeşir</title>
+  <defs>
+    <linearGradient id="zemin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2fa77c"/>
+      <stop offset="1" stop-color="#136149"/>
+    </linearGradient>
+    <linearGradient id="govde" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#fbf6ea"/>
+      <stop offset="1" stop-color="#d9d0bb"/>
+    </linearGradient>
+  </defs>
+  <!-- Kara tahta: alt kenar kalınlığı ve yüzey -->
+  <rect x="10" y="14" width="108" height="106" rx="26" fill="#0a3d2e"/>
+  <rect x="10" y="9" width="108" height="106" rx="26" fill="url(#zemin)"/>
+  <!-- Tebeşirin çizdiği iz -->
+  <path d="M27 84 C34 62 47 62 47 80 C47 98 59 99 67 84" fill="none" stroke="#ffd43b" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Tebeşir -->
+  <g transform="rotate(38 67 84)">
+    <path d="M61 84 L58 74 V24 Q58 17 65 17 H73 Q80 17 80 24 V74 L75 84 Z" transform="translate(3 4)" fill="#06291f" fill-opacity="0.35"/>
+    <path d="M59 84 L55 73 V24 Q55 17 62 17 H72 Q79 17 79 24 V73 L75 84 Z" fill="url(#govde)"/>
+    <path d="M55 40 V24 Q55 17 62 17 H72 Q79 17 79 24 V40 Z" fill="#fb6340"/>
+    <path d="M72 17 Q79 17 79 24 V40 H73 V17 Z" fill="#d6452a"/>
+    <rect x="55" y="40" width="24" height="4" fill="#0a3d2e" fill-opacity="0.18"/>
+  </g>
+</svg>

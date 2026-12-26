@@ -1,0 +1,17 @@
+[package]
+name = "tebesir"
+version = "0.1.0"
+edition = "2024"
+description = "Zorin OS için ekrana çizim aracı"
+license = "MIT"
+rust-version = "1.92"
+
+[dependencies]
+gdk4-x11 = { version = "0.11.5", features = ["v4_10"] }
+gtk = { package = "gtk4", version = "0.11.5", features = ["v4_14"] }
+pangocairo = "0.22"
+x11rb = { version = "0.14.0", features = ["randr"] }
+
+[profile.release]
+lto = "thin"
+strip = true
