@@ -28,6 +28,9 @@ window.tebesir { background: transparent; box-shadow: none; }
   margin: 5px 4px;
 }
 
+.secim button { padding: 5px 14px; font-weight: 600; }
+.secim button.secili:hover { background: #4a90f5; }
+
 .bilgi {
   background: rgba(30, 31, 36, 0.96);
   color: #f1f2f5;

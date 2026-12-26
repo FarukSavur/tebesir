@@ -89,7 +89,8 @@ tebesir --kapat
 Drawings are kept only while the app is running. They are not saved to disk.
 
 To keep a picture of your drawings, take a screenshot. `T` captures the monitor under
-the pointer, `A` lets you drag over an area. The toolbar is left out of the picture.
+the pointer. `A` lets you drag over an area: move it, resize it from its handles, then
+press *Take screenshot* or `Enter`. The toolbar is left out of the picture.
 Screenshots are saved to the `Screenshots` folder inside your Pictures folder and
 copied to the clipboard. They need an X11 session.
 

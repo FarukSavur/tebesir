@@ -109,6 +109,24 @@ mod imp {
             let kenar = graphene::Rect::new(x, y, a_en, a_boy).inset_r(-2.0, -2.0);
             let kose = gtk::gsk::RoundedRect::from_rect(kenar, 0.0);
             s.append_border(&kose, &[2.0; 4], &[gdk::RGBA::WHITE; 4]);
+            tutamaklar(s, x, y, a_en, a_boy);
+        }
+    }
+
+    /// Köşelere ve sığarsa kenar ortalarına tutamak çizer.
+    fn tutamaklar(s: &gtk::Snapshot, x: f32, y: f32, en: f32, boy: f32) {
+        const EN_AZ: f32 = 48.0;
+        for (i, tx) in [x, x + en / 2.0, x + en].into_iter().enumerate() {
+            for (j, ty) in [y, y + boy / 2.0, y + boy].into_iter().enumerate() {
+                if (i == 1 && (j == 1 || en < EN_AZ)) || (j == 1 && boy < EN_AZ) {
+                    continue;
+                }
+                let kare = graphene::Rect::new(tx - 6.0, ty - 6.0, 12.0, 12.0);
+                s.append_color(&gdk::RGBA::WHITE, &kare);
+                let kose = gtk::gsk::RoundedRect::from_rect(kare, 0.0);
+                let mavi = gdk::RGBA::new(0.18, 0.5, 0.94, 1.0);
+                s.append_border(&kose, &[2.0; 4], &[mavi; 4]);
+            }
         }
     }
 

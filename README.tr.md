@@ -86,8 +86,9 @@ tebesir --kapat
 
 Çizimler yalnızca uygulama çalışırken durur, diske kaydedilmez.
 
-Çizimlerini saklamak için ekran görüntüsü al. `T` imlecin bulunduğu monitörü çeker, `A`
-sürükleyerek alan seçtirir. Araç çubuğu görüntüye girmez. Görüntüler, Resimler
+Çizimlerini saklamak için ekran görüntüsü al. `T` imlecin bulunduğu monitörü çeker. `A`
+sürükleyerek alan seçtirir: alanı taşı, tutamaklardan boyutlandır, sonra *Ekran görüntüsü
+al* düğmesine veya `Enter`'a bas. Araç çubuğu görüntüye girmez. Görüntüler, Resimler
 klasöründeki `Ekran Görüntüleri` klasörüne kaydedilir ve panoya kopyalanır. X11 oturumu
 gerekir.
 

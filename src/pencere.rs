@@ -5,6 +5,7 @@ use crate::cizim::{Alan, Arac, Nokta, Oge, Renk, Sekil, aciya_oturt, kareye_otur
 use crate::cubuk::{ARACLAR, Cubuk, Gorunum, Istek, RENKLER};
 use crate::dil::Metin;
 use crate::goruntu::{self, Bolge};
+use crate::secim::Tutus;
 use crate::tuval::Tuval;
 use crate::x11_pencere::{Sonuc, X11};
 use gtk::{cairo, gdk, gio, glib, prelude::*};
@@ -69,6 +70,10 @@ pub struct Pencere {
     /// Kısa ileti ve onu gizleyecek zamanlayıcı.
     bilgi: gtk::Label,
     bilgi_sayaci: Cell<u32>,
+    /// Seçilen alanın yanında duran çek ve vazgeç düğmeleri.
+    secim_cubugu: gtk::Box,
+    /// Sürüklenen yer ve alanın sürükleme başındaki hali.
+    tutus: Cell<Option<(Tutus, Alan)>>,
     /// Ekran görüntüsü alınırken yeni istek kabul edilmez.
     cekiliyor: Cell<bool>,
 }
@@ -131,14 +136,24 @@ impl Pencere {
                     .css_classes(["bilgi"])
                     .build(),
                 bilgi_sayaci: Cell::default(),
+                secim_cubugu: gtk::Box::builder()
+                    .spacing(4)
+                    .halign(gtk::Align::Start)
+                    .valign(gtk::Align::Start)
+                    .visible(false)
+                    .css_classes(["cubuk", "secim"])
+                    .build(),
+                tutus: Cell::default(),
                 cekiliyor: Cell::default(),
             }
         });
         p.katman.set_child(Some(&p.tuval));
         p.katman.add_overlay(&p.cubuk.kutu);
         p.katman.add_overlay(&p.bilgi);
+        p.katman.add_overlay(&p.secim_cubugu);
         p.pencere.set_child(Some(&p.katman));
         p.olaylari_bagla();
+        p.secim_cubugunu_kur();
         p.guncelle();
         p
     }
@@ -175,6 +190,7 @@ impl Pencere {
         tikla.connect_released(move |_, kez, x, y| {
             if let Some(p) = p.upgrade()
                 && kez == 2
+                && !p.alan_seciliyor()
                 && p.ayar.borrow().arac == Arac::Sec
             {
                 p.yaziyi_ac(Nokta::yeni(x, y));
@@ -185,7 +201,7 @@ impl Pencere {
         let teker = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL);
         let p = Rc::downgrade(self);
         teker.connect_scroll(move |_, _, dy| {
-            if let Some(p) = p.upgrade() {
+            if let Some(p) = p.upgrade().filter(|p| !p.alan_seciliyor()) {
                 let (az, cok) = KALINLIK_SINIRI;
                 let k = p.ayar.borrow().kalinlik;
                 p.uygula(Istek::Kalinlik((k - dy.signum()).clamp(az, cok)));
@@ -400,9 +416,11 @@ impl Pencere {
         let harf = tus.to_unicode().and_then(|h| h.to_lowercase().next());
         let istek = match (tus, harf) {
             (gdk::Key::Escape, _) if self.alan_seciliyor() => {
-                self.cizimi_birak();
-                self.alan_secimini_kapat();
-                self.guncelle();
+                self.secimden_vazgec();
+                return true;
+            }
+            (gdk::Key::Return | gdk::Key::KP_Enter, _) if self.alan_seciliyor() => {
+                self.secimi_cek();
                 return true;
             }
             (gdk::Key::Escape, _) => Istek::Kapat,
@@ -555,8 +573,11 @@ impl Pencere {
             return;
         }
         self.klavyeyi_al();
-        if self.alan_seciliyor() {
+        let alan = self.tuval.sahne().alan;
+        if let Some(alan) = alan {
             self.bilgi.set_visible(false);
+            self.secim_cubugu.set_visible(false);
+            self.tutus.set(Some((Tutus::bul(alan, n), alan)));
             self.ciziyor.set(true);
             return;
         }
@@ -626,7 +647,12 @@ impl Pencere {
             return;
         }
         if self.alan_seciliyor() {
-            self.tuval.degistir().alan = Some(Alan::koseler(bas, n));
+            // Alanın dışına yalnızca tıklamak seçimi bozmaz.
+            if let Some((tutus, alan)) = self.tutus.get()
+                && (tutus != Tutus::Yeni || bas.uzaklik(n) >= EN_KISA_SEKIL)
+            {
+                self.tuval.degistir().alan = Some(tutus.uygula(alan, bas, n, self.sinir()));
+            }
             return;
         }
         match self.ayar.borrow().arac {
@@ -667,9 +693,11 @@ impl Pencere {
         }
         let alan = self.tuval.sahne().alan;
         if let Some(alan) = alan {
-            // Yalnızca tıklandıysa seçim açık kalır.
-            if alan.en >= EN_KISA_SEKIL && alan.boy >= EN_KISA_SEKIL {
-                self.goruntu_al(alan);
+            // Görüntü ancak düğmeyle alınır, seçim düzenlenebilir kalır.
+            let eski = self.tutus.take().map(|t| t.1);
+            if let Some(alan) = [Some(alan), eski].into_iter().flatten().find(yeterli_mi) {
+                self.tuval.degistir().alan = Some(alan);
+                self.secim_cubugunu_yerlestir(alan);
             } else {
                 self.alan_sec();
             }
@@ -792,6 +820,7 @@ impl Pencere {
             });
         }
         self.cubugu_goster(false);
+        self.secim_cubugu.set_visible(false);
         self.bilgi_ver(
             Metin(
                 "Alanı sürükleyerek seç · Vazgeçmek için Esc",
@@ -808,9 +837,95 @@ impl Pencere {
         if self.tuval.degistir().alan.take().is_some() {
             self.cubugu_goster(true);
             self.bilgi.set_visible(false);
+            self.secim_cubugu.set_visible(false);
+            self.tutus.set(None);
             if self.ayar.borrow().arac == Arac::Fare {
                 self.klavyeyi_birak();
             }
+        }
+    }
+
+    /// Seçimin taşamayacağı en ve boy.
+    fn sinir(&self) -> (f64, f64) {
+        let olcek = f64::from(self.pencere.scale_factor());
+        match self.x11.as_ref().map(X11::ekran_boyutu) {
+            Some(Ok((en, boy))) => (f64::from(en) / olcek, f64::from(boy) / olcek),
+            _ => (self.pencere.width().into(), self.pencere.height().into()),
+        }
+    }
+
+    fn secim_cubugunu_kur(self: &Rc<Self>) {
+        let dugme = |metin: Metin, islev: fn(&Rc<Self>)| {
+            let d = gtk::Button::builder()
+                .label(metin.oku())
+                .focusable(false)
+                .focus_on_click(false)
+                .build();
+            let p = Rc::downgrade(self);
+            d.connect_clicked(move |_| {
+                if let Some(p) = p.upgrade() {
+                    islev(&p);
+                }
+            });
+            self.secim_cubugu.append(&d);
+            d
+        };
+        dugme(Metin("Vazgeç", "Cancel"), Self::secimden_vazgec);
+        dugme(
+            Metin("Ekran görüntüsü al", "Take screenshot"),
+            Self::secimi_cek,
+        )
+        .add_css_class("secili");
+
+        // İmleç, üstünde durduğu yerin ne yapacağını gösterir.
+        let gezin = gtk::EventControllerMotion::new();
+        let p = Rc::downgrade(self);
+        gezin.connect_motion(move |_, x, y| {
+            let Some(p) = p.upgrade().filter(|p| !p.ciziyor.get()) else {
+                return;
+            };
+            let alan = p.tuval.sahne().alan;
+            if let Some(alan) = alan {
+                let imlec = Tutus::bul(alan, Nokta::yeni(x, y)).imlec();
+                p.tuval.set_cursor_from_name(Some(imlec));
+            }
+        });
+        self.tuval.add_controller(gezin);
+    }
+
+    /// Düğmeleri alanın altına, sığmazsa üstüne, o da olmazsa içine koyar.
+    fn secim_cubugunu_yerlestir(&self, a: Alan) {
+        const ARA: f64 = 14.0;
+        let kutu = &self.secim_cubugu;
+        kutu.set_margin_start(0);
+        kutu.set_margin_top(0);
+        kutu.set_visible(true);
+        let (_, en, _, _) = kutu.measure(gtk::Orientation::Horizontal, -1);
+        let (_, boy, _, _) = kutu.measure(gtk::Orientation::Vertical, -1);
+        let (en, boy) = (f64::from(en), f64::from(boy));
+        let m = self.monitor();
+        let (sag, alt) = (m.x + m.en - en, m.y + m.boy - boy);
+        let y = [a.y + a.boy + ARA, a.y - ARA - boy]
+            .into_iter()
+            .find(|y| (m.y..=alt).contains(y))
+            .unwrap_or(a.y + a.boy - ARA - boy);
+        let x = a.x + a.en - en;
+        kutu.set_margin_start(x.min(sag).max(m.x) as i32);
+        kutu.set_margin_top(y.min(alt).max(m.y) as i32);
+    }
+
+    fn secimden_vazgec(self: &Rc<Self>) {
+        self.cizimi_birak();
+        self.alan_secimini_kapat();
+        self.guncelle();
+    }
+
+    fn secimi_cek(self: &Rc<Self>) {
+        let alan = self.tuval.sahne().alan;
+        if let Some(alan) = alan.filter(yeterli_mi)
+            && !self.ciziyor.get()
+        {
+            self.goruntu_al(alan);
         }
     }
 
@@ -1012,6 +1127,11 @@ impl Pencere {
         self.guncelle();
         true
     }
+}
+
+/// Alan görüntüsü alınacak kadar büyük mü?
+fn yeterli_mi(a: &Alan) -> bool {
+    a.en >= EN_KISA_SEKIL && a.boy >= EN_KISA_SEKIL
 }
 
 /// Yazının kapladığı alanı metnine ve boyuna göre yeniler.

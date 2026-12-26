@@ -1,7 +1,7 @@
 {
   "kimlik": "tebesir",
   "ad": "Tebeşir",
-  "surum": "0.2.0",
+  "surum": "0.2.1",
   "program": "tebesir",
   "uygulama_kimligi": "io.tebesir.Tebesir",
   "renk": ["#2fa77c", "#136149"],
@@ -34,12 +34,12 @@
   },
   "yenilikler": {
     "tr": [
-      "Ekran görüntüsü: tam ekran için T, seçtiğin alan için A.",
-      "Görüntü çizimlerle birlikte kaydedilir ve panoya kopyalanır."
+      "Ekran görüntüsü için seçtiğin alanı taşıyabilir, boyutunu değiştirebilirsin.",
+      "Alan görüntüsü artık sen düğmeye basınca alınır."
     ],
     "en": [
-      "Screenshots: press T for the full screen, A for an area.",
-      "The image includes your drawings, is saved and copied to the clipboard."
+      "Move and resize the area you select for a screenshot.",
+      "Area screenshots are now taken only when you press the button."
     ]
   },
   "ekran": { "tr": "docs/ekran.png", "en": "docs/ekran-en.png" },
