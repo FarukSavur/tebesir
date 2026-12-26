@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tebeşir'i derler ve yalnızca bu kullanıcı için kurar. Yeniden çalıştırmak güvenlidir.
+# Tebeşir'i yalnızca bu kullanıcı için kurar. Yeniden çalıştırmak güvenlidir.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
@@ -14,15 +14,22 @@ ileti() {
 program="$HOME/.local/bin/tebesir"
 veri="${XDG_DATA_HOME:-$HOME/.local/share}"
 
-ileti "Derleniyor…" "Building…"
-cargo build --release --locked
+surum="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+# Hazır paketten kurulurken derleme yapılmaz.
+if [ -x hazir/tebesir ]; then
+    kaynak=hazir/tebesir
+else
+    ileti "Derleniyor…" "Building…"
+    cargo build --release --locked
+    kaynak=target/release/tebesir
+fi
 
 # Çalışan eski sürüm varsa kapanır. Ekrandaki çizimler silinir.
 if pgrep -u "$UID" -x tebesir >/dev/null; then
-    timeout 10 target/release/tebesir --kapat || true
+    timeout 10 "$kaynak" --kapat || true
 fi
 
-install -D -m 755 target/release/tebesir "$program"
+install -D -m 755 "$kaynak" "$program"
 install -D -m 644 simge/io.tebesir.Tebesir.svg "$veri/icons/hicolor/scalable/apps/io.tebesir.Tebesir.svg"
 # Masaüstü, klasörün tarihi değişince ikonları yeniden okur.
 touch "$veri/icons/hicolor"
@@ -40,8 +47,16 @@ Categories=Utility;GTK;
 Keywords=draw;annotate;pen;arrow;note;screen;
 Keywords[tr]=çizim;kalem;ok;not;işaretle;ekran;
 StartupNotify=false
+X-Farika-Version=$surum
 MASAUSTU
 
-python3 betik/kisayol.py ekle "$program"
+# GNOME ayarları olmayan masaüstünde kısayol eklenemez, uygulama yine de kurulur.
+kisayol=1
+python3 betik/kisayol.py ekle "$program" 2>/dev/null || kisayol=
 
-ileti "Kuruldu. Super+C ile aç." "Installed. Press Super+C to open it."
+if [ -n "$kisayol" ]; then
+    ileti "Kuruldu. Super+C ile aç." "Installed. Press Super+C to open it."
+else
+    ileti "Kuruldu. Uygulama menüsünden aç; kısayolu masaüstü ayarlarından ekleyebilirsin." \
+        "Installed. Open it from the app menu; you can add a shortcut in your desktop settings."
+fi

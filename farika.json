@@ -1,0 +1,45 @@
+{
+  "kimlik": "tebesir",
+  "ad": "Tebeşir",
+  "surum": "0.1.0",
+  "program": "tebesir",
+  "uygulama_kimligi": "io.tebesir.Tebesir",
+  "renk": ["#2fa77c", "#136149"],
+  "x11": true,
+  "ozet": {
+    "tr": "Ekranın üstüne çizer; ok, şekil, yazı ve not ekler.",
+    "en": "Draws on your screen and adds arrows, shapes, text and notes."
+  },
+  "aciklama": {
+    "tr": "GNOME ve Zorin'de Super+C ile, diğer masaüstlerinde menüden aç; her pencerenin üstüne çiz. Sunumda, derste veya ekran görüntüsü alırken göstermek istediğin yeri işaretle.",
+    "en": "Open it with Super+C on GNOME and Zorin, or from the menu on other desktops, and draw over any window. Point things out in a presentation, a lesson or a screenshot."
+  },
+  "ozellikler": {
+    "tr": [
+      "Kalem, fosforlu kalem, çizgi, ok, dikdörtgen, elips, yazı, not ve numara.",
+      "Bütün ekranlarda, her pencerenin üstünde çalışır.",
+      "Kapatıp açınca çizimlerin yerinde durur.",
+      "Fare kipinde çizimler görünürken alttaki pencereleri kullanırsın.",
+      "Öğeleri taşır, yazıları düzenler, geri alırsın."
+    ],
+    "en": [
+      "Pen, highlighter, line, arrow, rectangle, ellipse, text, notes and numbers.",
+      "Works over every window, across all monitors.",
+      "Keeps your drawings when you close and reopen it.",
+      "Mouse mode lets you use the windows below while the drawings stay visible.",
+      "Move items, edit text, undo and redo."
+    ]
+  },
+  "yenilikler": {
+    "tr": ["Farika ile tek tıkla kurulur ve güncellenir.", "Türkçe ve İngilizce arayüz."],
+    "en": ["Installs and updates in one click with Farika.", "Turkish and English interface."]
+  },
+  "ekran": { "tr": "docs/ekran.png", "en": "docs/ekran-en.png" },
+  "acikken": {
+    "tr": "Güncelleme Tebeşir'i kapatır ve ekrandaki çizimleri siler.",
+    "en": "Updating closes Tebeşir and deletes the drawings on your screen."
+  },
+  "gerekler": [
+    { "komut": "python3", "apt": "python3", "dnf": "python3", "pacman": "python", "zypper": "python3" }
+  ]
+}

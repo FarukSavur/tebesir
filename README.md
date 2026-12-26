@@ -39,6 +39,11 @@ On Wayland, Tebeşir covers a single monitor only and is untested.
 
 ## Install
 
+**The easy way:** install [Farika](https://github.com/FarukSavur/farika), then click *Install*
+next to Tebeşir. It also keeps Tebeşir up to date. No compiling needed.
+
+### Build from source
+
 1. Install the build dependencies:
 
    ```bash

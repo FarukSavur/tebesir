@@ -17,7 +17,7 @@ program="$HOME/.local/bin/tebesir"
 if [ -x "$program" ] && pgrep -u "$UID" -x tebesir >/dev/null; then
     timeout 10 "$program" --kapat || true
 fi
-python3 betik/kisayol.py kaldir
+python3 betik/kisayol.py kaldir 2>/dev/null || true
 rm -f "$program" "$veri/applications/io.tebesir.Tebesir.desktop" \
     "$veri/icons/hicolor/scalable/apps/io.tebesir.Tebesir.svg"
 
