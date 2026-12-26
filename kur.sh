@@ -3,10 +3,18 @@
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
+# İletileri sistem dilinde yazar: ileti "Türkçe" "English"
+ileti() {
+    case "${LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in
+    tr | tr_* | tr:*) echo "$1" ;;
+    *) echo "$2" ;;
+    esac
+}
+
 program="$HOME/.local/bin/tebesir"
 veri="${XDG_DATA_HOME:-$HOME/.local/share}"
 
-echo "Derleniyor…"
+ileti "Derleniyor…" "Building…"
 cargo build --release --locked
 
 # Çalışan eski sürüm varsa kapanır. Ekrandaki çizimler silinir.
@@ -24,14 +32,16 @@ cat >"$veri/applications/io.tebesir.Tebesir.desktop" <<MASAUSTU
 [Desktop Entry]
 Type=Application
 Name=Tebeşir
-Comment=Ekrana çizim yap, ok, şekil ve not ekle
+Comment=Draw on the screen, add arrows, shapes and notes
+Comment[tr]=Ekrana çizim yap, ok, şekil ve not ekle
 Exec="$program"
 Icon=io.tebesir.Tebesir
 Categories=Utility;GTK;
-Keywords=çizim;kalem;ok;not;işaretle;ekran;draw;annotate;
+Keywords=draw;annotate;pen;arrow;note;screen;
+Keywords[tr]=çizim;kalem;ok;not;işaretle;ekran;
 StartupNotify=false
 MASAUSTU
 
 python3 betik/kisayol.py ekle "$program"
 
-echo "Kuruldu. Super+C ile aç."
+ileti "Kuruldu. Super+C ile aç." "Installed. Press Super+C to open it."

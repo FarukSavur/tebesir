@@ -2,42 +2,50 @@
 
 use crate::boya::ok_ciz;
 use crate::cizim::{Arac, Nokta, Renk};
+use crate::dil::Metin;
 use gtk::{cairo, prelude::*};
 use std::f64::consts::PI;
 use std::rc::Rc;
 
 /// Adı, kısayolu ve kısayol tuşu.
-pub const ARACLAR: [(Arac, &str, char); 12] = [
+pub const ARACLAR: [(Arac, Metin, char); 12] = [
     (
         Arac::Fare,
-        "Fare: çizimler dururken alttaki pencereleri kullan",
+        Metin(
+            "Fare: çizimler dururken alttaki pencereleri kullan",
+            "Mouse: use the windows below while the drawings stay",
+        ),
         'm',
     ),
-    (Arac::Sec, "Seç ve taşı", 'v'),
-    (Arac::Kalem, "Kalem", 'k'),
-    (Arac::Fosforlu, "Fosforlu kalem", 'f'),
-    (Arac::Cizgi, "Çizgi", 'c'),
-    (Arac::Ok, "Ok", 'o'),
-    (Arac::Dikdortgen, "Dikdörtgen", 'd'),
-    (Arac::Elips, "Elips", 'e'),
-    (Arac::Yazi, "Yazı", 'y'),
-    (Arac::Not, "Not", 'n'),
-    (Arac::Numara, "Numara", 's'),
-    (Arac::Silgi, "Silgi", 'x'),
+    (Arac::Sec, Metin("Seç ve taşı", "Select and move"), 'v'),
+    (Arac::Kalem, Metin("Kalem", "Pen"), 'k'),
+    (Arac::Fosforlu, Metin("Fosforlu kalem", "Highlighter"), 'f'),
+    (Arac::Cizgi, Metin("Çizgi", "Line"), 'c'),
+    (Arac::Ok, Metin("Ok", "Arrow"), 'o'),
+    (Arac::Dikdortgen, Metin("Dikdörtgen", "Rectangle"), 'd'),
+    (Arac::Elips, Metin("Elips", "Ellipse"), 'e'),
+    (Arac::Yazi, Metin("Yazı", "Text"), 'y'),
+    (Arac::Not, Metin("Not", "Note"), 'n'),
+    (Arac::Numara, Metin("Numara", "Number"), 's'),
+    (Arac::Silgi, Metin("Silgi", "Eraser"), 'x'),
 ];
 
-pub const RENKLER: [(&str, Renk); 8] = [
-    ("Kırmızı", Renk(0.93, 0.20, 0.23)),
-    ("Turuncu", Renk(1.0, 0.55, 0.10)),
-    ("Sarı", Renk(1.0, 0.83, 0.12)),
-    ("Yeşil", Renk(0.18, 0.76, 0.38)),
-    ("Mavi", Renk(0.16, 0.52, 0.96)),
-    ("Mor", Renk(0.64, 0.32, 0.90)),
-    ("Beyaz", Renk(1.0, 1.0, 1.0)),
-    ("Siyah", Renk(0.08, 0.08, 0.10)),
+pub const RENKLER: [(Metin, Renk); 8] = [
+    (Metin("Kırmızı", "Red"), Renk(0.93, 0.20, 0.23)),
+    (Metin("Turuncu", "Orange"), Renk(1.0, 0.55, 0.10)),
+    (Metin("Sarı", "Yellow"), Renk(1.0, 0.83, 0.12)),
+    (Metin("Yeşil", "Green"), Renk(0.18, 0.76, 0.38)),
+    (Metin("Mavi", "Blue"), Renk(0.16, 0.52, 0.96)),
+    (Metin("Mor", "Purple"), Renk(0.64, 0.32, 0.90)),
+    (Metin("Beyaz", "White"), Renk(1.0, 1.0, 1.0)),
+    (Metin("Siyah", "Black"), Renk(0.08, 0.08, 0.10)),
 ];
 
-pub const KALINLIKLAR: [(&str, f64); 3] = [("İnce", 3.0), ("Orta", 6.0), ("Kalın", 12.0)];
+pub const KALINLIKLAR: [(Metin, f64); 3] = [
+    (Metin("İnce", "Thin"), 3.0),
+    (Metin("Orta", "Medium"), 6.0),
+    (Metin("Kalın", "Thick"), 12.0),
+];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Istek {
@@ -91,7 +99,10 @@ fn simge(
         cr.set_line_cap(cairo::LineCap::Round);
         cr.set_line_join(cairo::LineJoin::Round);
         if let Err(hata) = islev(cr) {
-            eprintln!("tebesir: simge çizilemedi: {hata}");
+            eprintln!(
+                "tebesir: {}: {hata}",
+                Metin("simge çizilemedi", "couldn't draw an icon").oku()
+            );
         }
     });
     alan
@@ -290,7 +301,7 @@ impl Cubuk {
             }
             Ok(())
         });
-        tutamak.set_tooltip_text(Some("Çubuğu taşı"));
+        tutamak.set_tooltip_text(Some(Metin("Çubuğu taşı", "Move the toolbar").oku()));
         tutamak.set_cursor_from_name(Some("grab"));
         kutu.append(&tutamak);
 
@@ -299,24 +310,54 @@ impl Cubuk {
                 .iter()
                 .map(|(a, ad, tus)| {
                     let tus = tus.to_uppercase();
-                    (Istek::Arac(*a), format!("{ad} ({tus})"))
+                    (Istek::Arac(*a), format!("{} ({tus})", ad.oku()))
                 })
                 .collect(),
             RENKLER
                 .iter()
                 .enumerate()
-                .map(|(i, (ad, r))| (Istek::Renk(*r), format!("{ad} ({})", i + 1)))
+                .map(|(i, (ad, r))| (Istek::Renk(*r), format!("{} ({})", ad.oku(), i + 1)))
                 .collect(),
             KALINLIKLAR
                 .iter()
-                .map(|(ad, k)| (Istek::Kalinlik(*k), format!("{ad} (fare tekerleği)")))
-                .chain([(Istek::Dolgu, "Şekillerin içini doldur (B)".to_string())])
+                .map(|(ad, k)| {
+                    (
+                        Istek::Kalinlik(*k),
+                        format!(
+                            "{} ({})",
+                            ad.oku(),
+                            Metin("fare tekerleği", "mouse wheel").oku()
+                        ),
+                    )
+                })
+                .chain([(
+                    Istek::Dolgu,
+                    Metin("Şekillerin içini doldur (B)", "Fill shapes (B)")
+                        .oku()
+                        .to_string(),
+                )])
                 .collect(),
             vec![
-                (Istek::GeriAl, "Geri al (Ctrl+Z)".to_string()),
-                (Istek::Yinele, "Yinele (Ctrl+Shift+Z)".to_string()),
-                (Istek::Temizle, "Hepsini temizle (Ctrl+Delete)".to_string()),
-                (Istek::Kapat, "Kapat (Esc)".to_string()),
+                (
+                    Istek::GeriAl,
+                    Metin("Geri al (Ctrl+Z)", "Undo (Ctrl+Z)").oku().to_string(),
+                ),
+                (
+                    Istek::Yinele,
+                    Metin("Yinele (Ctrl+Shift+Z)", "Redo (Ctrl+Shift+Z)")
+                        .oku()
+                        .to_string(),
+                ),
+                (
+                    Istek::Temizle,
+                    Metin("Hepsini temizle (Ctrl+Delete)", "Clear all (Ctrl+Delete)")
+                        .oku()
+                        .to_string(),
+                ),
+                (
+                    Istek::Kapat,
+                    Metin("Kapat (Esc)", "Close (Esc)").oku().to_string(),
+                ),
             ],
         ];
 
@@ -366,6 +407,24 @@ impl Cubuk {
                 Istek::Temizle => dugme.set_sensitive(!g.bos),
                 _ => {}
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod testler {
+    use super::*;
+
+    #[test]
+    fn ingilizce_adlarda_turkce_harf_yok() {
+        let adlar = ARACLAR
+            .iter()
+            .map(|a| a.1)
+            .chain(RENKLER.iter().map(|r| r.0))
+            .chain(KALINLIKLAR.iter().map(|k| k.0));
+        for Metin(tr, en) in adlar {
+            assert!(!tr.is_empty() && !en.is_empty());
+            assert!(!en.contains(['ı', 'ğ', 'ş', 'İ', 'ç', 'ö', 'ü']), "{en}");
         }
     }
 }

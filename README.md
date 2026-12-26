@@ -1,40 +1,122 @@
+<div align="center">
+
+<img src="simge/io.tebesir.Tebesir.svg" width="112" alt="Tebeşir icon">
+
 # Tebeşir
 
-Zorin OS için ekrana çizim aracı. Açık pencerelerin üstüne çizer, ok ve şekil
-ekler, klavyeyle yazı ve not yazar. Rust ve GTK4 ile yazıldı.
+**Draw on your screen, on top of any window. For Zorin OS and GNOME on X11.**
 
-## Kurulum
+Arrows, shapes, text and notes, one shortcut away. Built with Rust and GTK4.
 
-`libgtk-4-dev` ve Rust gerekir.
+English | [Türkçe](README.tr.md)
 
-    ./kur.sh      # derler, kurar, Super+C kısayolunu ekler
-    ./kaldir.sh   # kaldırır
+<img src="docs/ekran-en.png" width="800" alt="Tebeşir's toolbar and drawings over a sample report: an arrow, a rectangle, highlighted text, a note and numbered markers">
 
-## Kullanım
+</div>
 
-**Super+C** açar ve kapatır. Kapatınca çizimler silinmez, yeniden açınca durur.
-`tebesir --kapat` uygulamadan çıkar ve çizimleri siler.
+*Tebeşir* (teh-beh-SHEER) is Turkish for "chalk".
 
-| Tuş | Araç |
-| --- | --- |
-| M | Fare: çizimler dururken alttaki pencereleri kullan. Super+C çizime döndürür |
-| V | Seç, taşı; çift tıklama yazıyı düzenler |
-| K / F | Kalem / fosforlu kalem |
-| C / O | Çizgi / ok |
-| D / E | Dikdörtgen / elips |
-| Y / N | Yazı / not |
-| S | Sıralı numara |
-| X | Silgi |
+## Features
 
-| Tuş | İşlem |
-| --- | --- |
-| 1–8 | Renk |
-| Fare tekerleği | Kalınlık ve yazı boyu |
-| B | Şekillerin içini doldur |
-| Shift | Düz çizgi, kare, daire |
-| Ctrl+Z / Ctrl+Shift+Z | Geri al / yinele |
-| Delete | Seçileni sil |
-| Ctrl+Delete | Hepsini temizle |
-| Esc | Yazıyı bitir, sonra kapat |
+- Opens with `Super+C`, over everything on your screen and across all monitors.
+- **Pen, highlighter, line, arrow, rectangle, ellipse, text, notes, numbered markers
+  and eraser.**
+- **Drawings stay** when you close it and are there when you open it again.
+- **Mouse mode** lets you use the windows below while the drawings stay visible.
+- Move any item, edit text with a double click, undo and redo.
+- **Turkish and English** interface. It follows your system language: Turkish on
+  Turkish systems, English everywhere else.
 
-X11 oturumu içindir. Wayland'de yalnızca tek monitörü kaplar ve denenmemiştir.
+## Requirements
+
+| | |
+|---|---|
+| Desktop | GNOME on an **X11** session |
+| Libraries | GTK 4.14 or newer |
+| Build tools | Rust 1.92 or newer, a C compiler, Python 3 |
+
+On Wayland, Tebeşir covers a single monitor only and is untested.
+
+## Install
+
+1. Install the build dependencies:
+
+   ```bash
+   sudo apt install git build-essential pkg-config libgtk-4-dev
+   ```
+
+2. Install Rust from [rustup.rs](https://rustup.rs) if you do not have it.
+
+3. Build and install Tebeşir. Do not use `sudo` here, it installs for your user only:
+
+   ```bash
+   git clone https://github.com/FarukSavur/tebesir.git
+   cd tebesir
+   ./kur.sh
+   ```
+
+The installer also adds the `Super+C` shortcut to GNOME. Press it to start drawing.
+
+### Update
+
+```bash
+git pull
+./kur.sh
+```
+
+Updating closes the running Tebeşir and clears the drawings on your screen.
+
+### Uninstall
+
+```bash
+./kaldir.sh
+```
+
+## Usage
+
+`Super+C` opens and closes the drawing. To quit the app and clear the drawings:
+
+```bash
+tebesir --kapat
+```
+
+Drawings are kept only while the app is running. They are not saved to disk.
+
+The tool keys come from the Turkish names. Hover over a button to see its key.
+
+| Key | Tool |
+|---|---|
+| `M` | Mouse: use the windows below while the drawings stay. `Super+C` returns to drawing |
+| `V` | Select and move. Double click edits text |
+| `K` / `F` | Pen / highlighter |
+| `C` / `O` | Line / arrow |
+| `D` / `E` | Rectangle / ellipse |
+| `Y` / `N` | Text / note |
+| `S` | Numbered marker |
+| `X` | Eraser |
+
+| Key | Action |
+|---|---|
+| `1`–`8` | Color |
+| Mouse wheel | Thickness and text size |
+| `B` | Fill shapes |
+| `Shift` | Straight line, square, circle |
+| `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo |
+| `Delete` | Delete the selected item |
+| `Ctrl+Delete` | Clear all |
+| `Esc` | Finish the text, then close |
+
+## Development
+
+```bash
+cargo test
+python3 -m unittest discover -s betik
+```
+
+Interface texts are written as `Metin("Turkish", "English")` pairs. The code and
+its comments are in Turkish. Bug reports and pull requests are welcome in the
+[issue tracker](https://github.com/FarukSavur/tebesir/issues).
+
+## License
+
+[MIT](LICENSE)

@@ -255,7 +255,7 @@ impl Pencere {
         WidgetExt::realize(&self.pencere);
         let ekran = WidgetExt::display(&self.pencere);
         ekran.sync();
-        let xid = self.xid().ok_or("X11 penceresi yok")?;
+        let xid = self.xid().ok_or("no X11 window")?;
         x11.bagimsiz_yap(xid)?;
         self.pencere.present();
         ekran.sync();

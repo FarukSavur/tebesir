@@ -1,6 +1,7 @@
 pub mod boya;
 pub mod cizim;
 pub mod cubuk;
+mod dil;
 pub mod pencere;
 pub mod tuval;
 pub mod uygulama;

@@ -2,10 +2,13 @@
 
 use crate::boya;
 use crate::cizim::{Belge, Oge};
+use crate::dil::Metin;
 use gtk::{gdk, glib, graphene, prelude::*, subclass::prelude::*};
 use std::cell::{Ref, RefCell, RefMut};
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
+
+const CIZILEMEDI: Metin = Metin("öğe çizilemedi", "couldn't draw an item");
 
 #[derive(Default)]
 pub struct Sahne {
@@ -62,7 +65,7 @@ mod imp {
                         Ok(d) => {
                             yer.insert((olcek, d));
                         }
-                        Err(hata) => eprintln!("tebesir: öğe çizilemedi: {hata}"),
+                        Err(hata) => eprintln!("tebesir: {}: {hata}", CIZILEMEDI.oku()),
                     }
                 }
                 if let Some((_, doku)) = dokular.get(&oge.id) {
@@ -76,7 +79,7 @@ mod imp {
                 let a = boya::doku_alani(oge);
                 let alan = graphene::Rect::new(a.x as f32, a.y as f32, a.en as f32, a.boy as f32);
                 if let Err(hata) = boya::ciz(&s.append_cairo(&alan), oge) {
-                    eprintln!("tebesir: öğe çizilemedi: {hata}");
+                    eprintln!("tebesir: {}: {hata}", CIZILEMEDI.oku());
                 }
             }
         }

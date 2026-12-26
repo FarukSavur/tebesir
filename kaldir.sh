@@ -3,6 +3,14 @@
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
+# İletileri sistem dilinde yazar: ileti "Türkçe" "English"
+ileti() {
+    case "${LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in
+    tr | tr_* | tr:*) echo "$1" ;;
+    *) echo "$2" ;;
+    esac
+}
+
 veri="${XDG_DATA_HOME:-$HOME/.local/share}"
 program="$HOME/.local/bin/tebesir"
 
@@ -13,4 +21,4 @@ python3 betik/kisayol.py kaldir
 rm -f "$program" "$veri/applications/io.tebesir.Tebesir.desktop" \
     "$veri/icons/hicolor/scalable/apps/io.tebesir.Tebesir.svg"
 
-echo "Kaldırıldı."
+ileti "Kaldırıldı." "Removed."

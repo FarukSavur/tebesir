@@ -1,5 +1,6 @@
 //! Komut satırı ve uygulama ömrü.
 
+use crate::dil::Metin;
 use crate::pencere::Pencere;
 use gtk::{gio, glib, prelude::*};
 use std::cell::{OnceCell, RefCell};
@@ -7,9 +8,14 @@ use std::rc::Rc;
 
 pub const UYGULAMA_KIMLIGI: &str = "io.tebesir.Tebesir";
 
-const KULLANIM: &str = "Kullanım: tebesir [--kapat]
+const KULLANIM: Metin = Metin(
+    "Kullanım: tebesir [--kapat]
   (seçeneksiz)  çizimi açar veya kapatır
-  --kapat       uygulamadan çıkar";
+  --kapat       uygulamadan çıkar",
+    "Usage: tebesir [--kapat]
+  (no option)  opens or closes the drawing
+  --kapat      quits the app",
+);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Komut {
@@ -30,7 +36,7 @@ pub fn komut_coz(argumanlar: &[String]) -> Option<Komut> {
 pub fn calistir() -> glib::ExitCode {
     let argumanlar: Vec<String> = std::env::args().skip(1).collect();
     if komut_coz(&argumanlar).is_none() {
-        eprintln!("{KULLANIM}");
+        eprintln!("{}", KULLANIM.oku());
         return glib::ExitCode::from(2);
     }
 

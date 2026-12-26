@@ -48,7 +48,7 @@ impl X11 {
             })
             .collect();
         let bulunan = alanlar.iter().find(|a| a.icerir(imlec)).or(alanlar.first());
-        bulunan.copied().ok_or_else(|| "monitör bulunamadı".into())
+        bulunan.copied().ok_or_else(|| "no monitor found".into())
     }
 
     /// Pencereyi pencere yöneticisinden bağımsız kılar. Gösterilmeden önce
