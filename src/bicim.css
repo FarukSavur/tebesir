@@ -27,3 +27,12 @@ window.tebesir { background: transparent; box-shadow: none; }
   min-width: 1px;
   margin: 5px 4px;
 }
+
+.bilgi {
+  background: rgba(30, 31, 36, 0.96);
+  color: #f1f2f5;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 9px 16px;
+  font-weight: 600;
+}

@@ -1,11 +1,13 @@
 //! Ekranı kaplayan pencere: fare, klavye ve yazı düzenleme.
 
 use crate::boya;
-use crate::cizim::{Arac, Nokta, Oge, Renk, Sekil, aciya_oturt, kareye_oturt, yazi_boyu};
+use crate::cizim::{Alan, Arac, Nokta, Oge, Renk, Sekil, aciya_oturt, kareye_oturt, yazi_boyu};
 use crate::cubuk::{ARACLAR, Cubuk, Gorunum, Istek, RENKLER};
+use crate::dil::Metin;
+use crate::goruntu::{self, Bolge};
 use crate::tuval::Tuval;
 use crate::x11_pencere::{Sonuc, X11};
-use gtk::{cairo, gdk, glib, prelude::*};
+use gtk::{cairo, gdk, gio, glib, prelude::*};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
@@ -15,6 +17,8 @@ const TIKLAMA_PAYI: f64 = 7.0;
 /// Bundan kısa sürüklemede şekil oluşmaz.
 const EN_KISA_SEKIL: f64 = 4.0;
 const KALINLIK_SINIRI: (f64, f64) = (1.0, 40.0);
+/// Sonuç iletisinin ekranda kalma süresi.
+const BILGI_SURESI: Duration = Duration::from_millis(2600);
 
 /// Klavyeyle yazılmakta olan yazı veya not.
 struct Duzenleyici {
@@ -62,6 +66,11 @@ pub struct Pencere {
     boyut: Cell<(i32, i32)>,
     /// Sürükleme bu tuvalde bir çizim başlattı mı?
     ciziyor: Cell<bool>,
+    /// Kısa ileti ve onu gizleyecek zamanlayıcı.
+    bilgi: gtk::Label,
+    bilgi_sayaci: Cell<u32>,
+    /// Ekran görüntüsü alınırken yeni istek kabul edilmez.
+    cekiliyor: Cell<bool>,
 }
 
 impl Pencere {
@@ -114,10 +123,20 @@ impl Pencere {
                 onceki: Cell::default(),
                 boyut: Cell::default(),
                 ciziyor: Cell::default(),
+                bilgi: gtk::Label::builder()
+                    .halign(gtk::Align::Start)
+                    .valign(gtk::Align::Start)
+                    .can_target(false)
+                    .visible(false)
+                    .css_classes(["bilgi"])
+                    .build(),
+                bilgi_sayaci: Cell::default(),
+                cekiliyor: Cell::default(),
             }
         });
         p.katman.set_child(Some(&p.tuval));
         p.katman.add_overlay(&p.cubuk.kutu);
+        p.katman.add_overlay(&p.bilgi);
         p.pencere.set_child(Some(&p.katman));
         p.olaylari_bagla();
         p.guncelle();
@@ -289,7 +308,7 @@ impl Pencere {
     fn klavyeyi_al(&self) {
         if let (Some(x11), Some(xid)) = (&self.x11, self.xid())
             && self.pencere.is_visible()
-            && self.ayar.borrow().arac != Arac::Fare
+            && (self.ayar.borrow().arac != Arac::Fare || self.alan_seciliyor())
             && let Err(hata) = x11.odak_al(xid)
         {
             bildir(hata.as_ref());
@@ -307,6 +326,8 @@ impl Pencere {
     fn gizle(&self) {
         self.yaziyi_bitir();
         self.cizimi_birak();
+        self.alan_secimini_kapat();
+        self.bilgi.set_visible(false);
         let fare = self.ayar.borrow().arac == Arac::Fare;
         self.pencere.set_visible(false);
         if !fare {
@@ -319,7 +340,7 @@ impl Pencere {
         let Some(yuzey) = self.pencere.surface() else {
             return;
         };
-        if self.ayar.borrow().arac != Arac::Fare {
+        if self.ayar.borrow().arac != Arac::Fare || self.alan_seciliyor() {
             yuzey.set_input_region(None);
             return;
         }
@@ -378,6 +399,12 @@ impl Pencere {
         }
         let harf = tus.to_unicode().and_then(|h| h.to_lowercase().next());
         let istek = match (tus, harf) {
+            (gdk::Key::Escape, _) if self.alan_seciliyor() => {
+                self.cizimi_birak();
+                self.alan_secimini_kapat();
+                self.guncelle();
+                return true;
+            }
             (gdk::Key::Escape, _) => Istek::Kapat,
             (gdk::Key::Delete, _) if ctrl => Istek::Temizle,
             (gdk::Key::Delete | gdk::Key::BackSpace, _) => {
@@ -389,6 +416,8 @@ impl Pencere {
             (_, Some('y')) if ctrl => Istek::Yinele,
             _ if ctrl => return false,
             (_, Some('b')) => Istek::Dolgu,
+            (_, Some('t')) => Istek::EkranGoruntusu,
+            (_, Some('a')) => Istek::AlanGoruntusu,
             (_, Some(h @ '1'..='8')) => Istek::Renk(RENKLER[h as usize - '1' as usize].1),
             (_, Some(h)) => match ARACLAR.iter().find(|a| a.2 == h) {
                 Some(a) => Istek::Arac(a.0),
@@ -401,11 +430,15 @@ impl Pencere {
     }
 
     fn uygula(self: &Rc<Self>, istek: Istek) {
+        if self.cekiliyor.get() {
+            return;
+        }
         // Renk ve kalınlık yazılmakta olan yazıyı değiştirir, gerisi onu bitirir.
         if !matches!(istek, Istek::Renk(_) | Istek::Kalinlik(_)) {
             self.yaziyi_bitir();
         }
         self.cizimi_birak();
+        self.alan_secimini_kapat();
         match istek {
             Istek::Arac(arac) => {
                 let eski = std::mem::replace(&mut self.ayar.borrow_mut().arac, arac);
@@ -446,6 +479,8 @@ impl Pencere {
             Istek::GeriAl => self.tuval.degistir().belge.geri_al(),
             Istek::Yinele => self.tuval.degistir().belge.yinele(),
             Istek::Temizle => self.tuval.degistir().belge.temizle(),
+            Istek::EkranGoruntusu => self.ekrani_cek(),
+            Istek::AlanGoruntusu => self.alan_sec(),
             Istek::Kapat => self.gizle(),
         }
         self.guncelle();
@@ -487,6 +522,7 @@ impl Pencere {
             bos: sahne.belge.ogeler().is_empty(),
         });
         self.tuval.set_cursor_from_name(Some(match ayar.arac {
+            _ if sahne.alan.is_some() => "crosshair",
             Arac::Fare | Arac::Sec => "default",
             Arac::Yazi | Arac::Not => "text",
             Arac::Silgi => "cell",
@@ -515,7 +551,15 @@ impl Pencere {
     }
 
     fn basla(self: &Rc<Self>, n: Nokta) {
+        if self.cekiliyor.get() {
+            return;
+        }
         self.klavyeyi_al();
+        if self.alan_seciliyor() {
+            self.bilgi.set_visible(false);
+            self.ciziyor.set(true);
+            return;
+        }
         let (arac, dolu) = {
             let ayar = self.ayar.borrow();
             (ayar.arac, ayar.dolu)
@@ -581,6 +625,10 @@ impl Pencere {
         if !self.ciziyor.get() {
             return;
         }
+        if self.alan_seciliyor() {
+            self.tuval.degistir().alan = Some(Alan::koseler(bas, n));
+            return;
+        }
         match self.ayar.borrow().arac {
             Arac::Silgi => return self.sil_altindakini(n),
             Arac::Sec => {
@@ -613,8 +661,18 @@ impl Pencere {
         }
     }
 
-    fn bitir(&self) {
+    fn bitir(self: &Rc<Self>) {
         if !self.ciziyor.replace(false) {
+            return;
+        }
+        let alan = self.tuval.sahne().alan;
+        if let Some(alan) = alan {
+            // Yalnızca tıklandıysa seçim açık kalır.
+            if alan.en >= EN_KISA_SEKIL && alan.boy >= EN_KISA_SEKIL {
+                self.goruntu_al(alan);
+            } else {
+                self.alan_sec();
+            }
             return;
         }
         {
@@ -649,6 +707,204 @@ impl Pencere {
             sahne.gizli.clear();
             sahne.kayma = (0.0, 0.0);
         }
+    }
+
+    // --- Ekran görüntüsü ---
+
+    fn alan_seciliyor(&self) -> bool {
+        self.tuval.sahne().alan.is_some()
+    }
+
+    /// Çubuk gizliyken de yerini korur, yoksa fare kipinde tıklanacak alan şaşar.
+    fn cubugu_goster(&self, goster: bool) {
+        self.cubuk.kutu.set_opacity(if goster { 1.0 } else { 0.0 });
+        self.cubuk.kutu.set_can_target(goster);
+    }
+
+    /// İmlecin bulunduğu monitör, pencerenin ölçü biriminde.
+    fn monitor(&self) -> Alan {
+        let olcek = f64::from(self.pencere.scale_factor());
+        match self.x11.as_ref().map(X11::imlecin_monitoru) {
+            Some(Ok(m)) => Alan {
+                x: m.x / olcek,
+                y: m.y / olcek,
+                en: m.en / olcek,
+                boy: m.boy / olcek,
+            },
+            _ => Alan {
+                x: 0.0,
+                y: 0.0,
+                en: self.pencere.width().into(),
+                boy: self.pencere.height().into(),
+            },
+        }
+    }
+
+    /// İmlecin bulunduğu monitörün üst ortasında ileti gösterir.
+    fn bilgi_ver(self: &Rc<Self>, metin: &str, sure: Option<Duration>) {
+        self.bilgi.set_label(metin);
+        self.bilgi.set_visible(true);
+        // Ölçü kenar boşluğunu da katar.
+        self.bilgi.set_margin_start(0);
+        let (_, en, _, _) = self.bilgi.measure(gtk::Orientation::Horizontal, -1);
+        let m = self.monitor();
+        let x = m.x + (m.en - f64::from(en)) / 2.0;
+        self.bilgi.set_margin_start(x.max(0.0) as i32);
+        self.bilgi.set_margin_top((m.y + 112.0) as i32);
+
+        let sira = self.bilgi_sayaci.get().wrapping_add(1);
+        self.bilgi_sayaci.set(sira);
+        if let Some(sure) = sure {
+            let p = Rc::downgrade(self);
+            glib::timeout_add_local_once(sure, move || {
+                // Arada yeni ileti geldiyse ona dokunulmaz.
+                if let Some(p) = p.upgrade().filter(|p| p.bilgi_sayaci.get() == sira) {
+                    p.bilgi.set_visible(false);
+                }
+            });
+        }
+    }
+
+    fn ekrani_cek(self: &Rc<Self>) {
+        self.goruntu_al(self.monitor());
+    }
+
+    /// Sürüklenerek alan seçilmesini bekler.
+    fn alan_sec(self: &Rc<Self>) {
+        if self.x11.is_none() {
+            return self.x11_gerekli();
+        }
+        if self.ayar.borrow().arac == Arac::Fare
+            && !self.alan_seciliyor()
+            && let Some(x11) = &self.x11
+        {
+            // Fare kipinde klavye başka penceredeydi, seçim bitince ona döner.
+            self.onceki.set(x11.etkin_pencere().unwrap_or(None));
+        }
+        {
+            let mut sahne = self.tuval.degistir();
+            sahne.secili = None;
+            sahne.alan = Some(Alan {
+                x: 0.0,
+                y: 0.0,
+                en: 0.0,
+                boy: 0.0,
+            });
+        }
+        self.cubugu_goster(false);
+        self.bilgi_ver(
+            Metin(
+                "Alanı sürükleyerek seç · Vazgeçmek için Esc",
+                "Drag to select an area · Esc to cancel",
+            )
+            .oku(),
+            None,
+        );
+        self.klavyeyi_al();
+        self.guncelle();
+    }
+
+    fn alan_secimini_kapat(&self) {
+        if self.tuval.degistir().alan.take().is_some() {
+            self.cubugu_goster(true);
+            self.bilgi.set_visible(false);
+            if self.ayar.borrow().arac == Arac::Fare {
+                self.klavyeyi_birak();
+            }
+        }
+    }
+
+    fn x11_gerekli(self: &Rc<Self>) {
+        self.bilgi_ver(
+            Metin(
+                "Ekran görüntüsü yalnızca X11 oturumunda alınabilir",
+                "Screenshots only work in an X11 session",
+            )
+            .oku(),
+            Some(BILGI_SURESI),
+        );
+    }
+
+    /// Alanı çizimlerle birlikte resme çevirir, kaydeder ve panoya kopyalar.
+    fn goruntu_al(self: &Rc<Self>, alan: Alan) {
+        if self.x11.is_none() {
+            return self.x11_gerekli();
+        }
+        self.cekiliyor.set(true);
+        self.alan_secimini_kapat();
+        self.tuval.degistir().secili = None;
+        self.cubugu_goster(false);
+        self.bilgi.set_visible(false);
+        self.guncelle();
+        let p = self.clone();
+        glib::spawn_future_local(async move {
+            // Çubuğun görüntüden çıkması için ekranın yeniden çizilmesi beklenir.
+            p.kareleri_bekle(3).await;
+            glib::timeout_future(Duration::from_millis(80)).await;
+            let resim = p.ekrani_oku(alan);
+            p.cubugu_goster(true);
+            p.cekiliyor.set(false);
+            let sonuc = match resim {
+                Ok(None) => return,
+                Ok(Some(resim)) => p.kaydet_ve_kopyala(resim).await,
+                Err(hata) => Err(hata),
+            };
+            let ileti = match sonuc {
+                Ok(()) => Metin(
+                    "Görüntü kaydedildi ve kopyalandı",
+                    "Screenshot saved and copied",
+                ),
+                Err(hata) => {
+                    bildir(hata.as_ref());
+                    Metin("Görüntü kaydedilemedi", "Couldn’t save the screenshot")
+                }
+            };
+            p.bilgi_ver(ileti.oku(), Some(BILGI_SURESI));
+        });
+    }
+
+    async fn kareleri_bekle(&self, sayi: u32) {
+        for _ in 0..sayi {
+            let kare = std::pin::pin!(gio::GioFuture::new(&self.pencere, |pencere, _, yanit| {
+                let yanit = Cell::new(Some(yanit));
+                pencere.add_tick_callback(move |_, _| {
+                    if let Some(y) = yanit.take() {
+                        y.resolve(());
+                    }
+                    glib::ControlFlow::Break
+                });
+            }));
+            // Pencere gizlenirse kare gelmez, sonsuza dek beklenmez.
+            let _ = glib::future_with_timeout(Duration::from_millis(200), kare).await;
+        }
+    }
+
+    /// Pencere bu arada kapatıldıysa None döner.
+    fn ekrani_oku(&self, a: Alan) -> Sonuc<Option<gdk::Texture>> {
+        let Some(x11) = self.x11.as_ref().filter(|_| self.pencere.is_visible()) else {
+            return Ok(None);
+        };
+        let olcek = f64::from(self.pencere.scale_factor());
+        let piksel = Alan {
+            x: a.x * olcek,
+            y: a.y * olcek,
+            en: a.en * olcek,
+            boy: a.boy * olcek,
+        };
+        let bolge = Bolge::yeni(piksel, x11.ekran_boyutu()?).ok_or("empty area")?;
+        Ok(Some(goruntu::resim(x11.goruntu(bolge)?, bolge)))
+    }
+
+    async fn kaydet_ve_kopyala(&self, resim: gdk::Texture) -> Sonuc<()> {
+        // Kaydedilemese bile görüntü panoda kalır.
+        WidgetExt::display(&self.pencere)
+            .clipboard()
+            .set_texture(&resim);
+        // Sıkıştırma büyük ekranda sürer, arayüzü bekletmesin.
+        gio::spawn_blocking(move || goruntu::kaydet(&resim.save_to_png_bytes()))
+            .await
+            .map_err(|_| "couldn't encode the screenshot")??;
+        Ok(())
     }
 
     // --- Klavyeyle yazı ---

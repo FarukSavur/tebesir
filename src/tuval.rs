@@ -1,7 +1,7 @@
 //! Çizimleri gösteren saydam yüzey.
 
 use crate::boya;
-use crate::cizim::{Belge, Oge};
+use crate::cizim::{Alan, Belge, Oge};
 use crate::dil::Metin;
 use gtk::{gdk, glib, graphene, prelude::*, subclass::prelude::*};
 use std::cell::{Ref, RefCell, RefMut};
@@ -20,6 +20,8 @@ pub struct Sahne {
     pub kayma: (f64, f64),
     /// Yazısı düzenlenen veya silinmek üzere olan öğeler çizilmez.
     pub gizli: Vec<u64>,
+    /// Ekran görüntüsü için seçilen alan. Seçim başlamadıysa boyutu sıfırdır.
+    pub alan: Option<Alan>,
 }
 
 mod imp {
@@ -82,6 +84,31 @@ mod imp {
                     eprintln!("tebesir: {}: {hata}", CIZILEMEDI.oku());
                 }
             }
+            if let Some(alan) = sahne.alan {
+                let (en, boy) = (self.obj().width() as f32, self.obj().height() as f32);
+                alan_secimi(s, alan, en, boy);
+            }
+        }
+    }
+
+    /// Seçilen alanın dışını karartır, kenarını çizer.
+    fn alan_secimi(s: &gtk::Snapshot, a: Alan, en: f32, boy: f32) {
+        let (x, y, a_en, a_boy) = (a.x as f32, a.y as f32, a.en as f32, a.boy as f32);
+        let karart = gdk::RGBA::new(0.0, 0.0, 0.0, 0.42);
+        for (x, y, en, boy) in [
+            (0.0, 0.0, en, y),
+            (0.0, y, x, a_boy),
+            (x + a_en, y, en - x - a_en, a_boy),
+            (0.0, y + a_boy, en, boy - y - a_boy),
+        ] {
+            if en > 0.0 && boy > 0.0 {
+                s.append_color(&karart, &graphene::Rect::new(x, y, en, boy));
+            }
+        }
+        if a_en > 0.0 && a_boy > 0.0 {
+            let kenar = graphene::Rect::new(x, y, a_en, a_boy).inset_r(-2.0, -2.0);
+            let kose = gtk::gsk::RoundedRect::from_rect(kenar, 0.0);
+            s.append_border(&kose, &[2.0; 4], &[gdk::RGBA::WHITE; 4]);
         }
     }
 

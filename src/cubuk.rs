@@ -56,6 +56,8 @@ pub enum Istek {
     GeriAl,
     Yinele,
     Temizle,
+    EkranGoruntusu,
+    AlanGoruntusu,
     Kapat,
 }
 
@@ -275,6 +277,36 @@ fn istek_simgesi(cr: &cairo::Context, istek: Istek) -> Result<(), cairo::Error> 
             yol(cr, &[(13.8, 10.5), (13.8, 16.5)]);
             cr.stroke()
         }
+        Istek::EkranGoruntusu => {
+            // Fotoğraf makinesi
+            yol(
+                cr,
+                &[
+                    (3.5, 7.5),
+                    (7.5, 7.5),
+                    (9.2, 4.8),
+                    (14.8, 4.8),
+                    (16.5, 7.5),
+                    (20.5, 7.5),
+                    (20.5, 19.0),
+                    (3.5, 19.0),
+                ],
+            );
+            cr.close_path();
+            cr.stroke()?;
+            cr.arc(12.0, 13.0, 3.3, 0.0, 2.0 * PI);
+            cr.stroke()
+        }
+        Istek::AlanGoruntusu => {
+            // Dört köşe ve ortada mercek
+            for (x, y) in [(3.5, 3.5), (20.5, 3.5), (3.5, 20.5), (20.5, 20.5)] {
+                let ic = |k: f64| if k < 12.0 { k + 4.5 } else { k - 4.5 };
+                yol(cr, &[(ic(x), y), (x, y), (x, ic(y))]);
+            }
+            cr.stroke()?;
+            cr.arc(12.0, 12.0, 3.6, 0.0, 2.0 * PI);
+            cr.stroke()
+        }
         Istek::Kapat => {
             yol(cr, &[(6.0, 6.0), (18.0, 18.0)]);
             yol(cr, &[(18.0, 6.0), (6.0, 18.0)]);
@@ -305,7 +337,7 @@ impl Cubuk {
         tutamak.set_cursor_from_name(Some("grab"));
         kutu.append(&tutamak);
 
-        let gruplar: [Vec<(Istek, String)>; 4] = [
+        let gruplar: [Vec<(Istek, String)>; 5] = [
             ARACLAR
                 .iter()
                 .map(|(a, ad, tus)| {
@@ -353,6 +385,26 @@ impl Cubuk {
                     Metin("Hepsini temizle (Ctrl+Delete)", "Clear all (Ctrl+Delete)")
                         .oku()
                         .to_string(),
+                ),
+            ],
+            vec![
+                (
+                    Istek::EkranGoruntusu,
+                    Metin(
+                        "Tam ekranın görüntüsünü al (T)",
+                        "Take a full-screen screenshot (T)",
+                    )
+                    .oku()
+                    .to_string(),
+                ),
+                (
+                    Istek::AlanGoruntusu,
+                    Metin(
+                        "Seçtiğin alanın görüntüsünü al (A)",
+                        "Take a screenshot of an area (A)",
+                    )
+                    .oku()
+                    .to_string(),
                 ),
                 (
                     Istek::Kapat,

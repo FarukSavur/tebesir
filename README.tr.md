@@ -19,6 +19,7 @@ Ok, şekil, yazı ve not tek kısayol uzağında. Rust ve GTK4 ile yazıldı.
 - `Super+C` ile açılır, ekrandaki her şeyin üstünde ve bütün monitörlerde çizer.
 - **Kalem, fosforlu kalem, çizgi, ok, dikdörtgen, elips, yazı, not, sıralı numara
   ve silgi.**
+- Tam ekranın veya seçtiğin alanın **ekran görüntüsünü** çizimlerle birlikte alır.
 - Kapatınca **çizimler silinmez**, yeniden açınca durur.
 - **Fare kipinde** çizimler görünürken alttaki pencereleri kullanırsın.
 - Öğeleri taşırsın, yazıyı çift tıklamayla düzenlersin, geri alır ve yinelersin.
@@ -85,6 +86,11 @@ tebesir --kapat
 
 Çizimler yalnızca uygulama çalışırken durur, diske kaydedilmez.
 
+Çizimlerini saklamak için ekran görüntüsü al. `T` imlecin bulunduğu monitörü çeker, `A`
+sürükleyerek alan seçtirir. Araç çubuğu görüntüye girmez. Görüntüler, Resimler
+klasöründeki `Ekran Görüntüleri` klasörüne kaydedilir ve panoya kopyalanır. X11 oturumu
+gerekir.
+
 | Tuş | Araç |
 |---|---|
 | `M` | Fare: çizimler dururken alttaki pencereleri kullan. `Super+C` çizime döndürür |
@@ -105,6 +111,8 @@ tebesir --kapat
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Geri al / yinele |
 | `Delete` | Seçileni sil |
 | `Ctrl+Delete` | Hepsini temizle |
+| `T` | Tam ekranın görüntüsünü al |
+| `A` | Seçilen alanın görüntüsünü al. `Esc` vazgeçer |
 | `Esc` | Yazıyı bitir, sonra kapat |
 
 ## Geliştirme

@@ -2,11 +2,13 @@
 //! GTK4 konum, katman ve pencere yöneticisini atlama ayarı sunmaz.
 
 use crate::cizim::{Alan, Nokta};
+use crate::goruntu::Bolge;
 use x11rb::connection::Connection;
 use x11rb::protocol::randr::ConnectionExt as _;
 use x11rb::protocol::xproto::{
     AtomEnum, ChangeWindowAttributesAux, ClientMessageEvent, ConfigureWindowAux,
-    ConnectionExt as _, EventMask, InputFocus, MapState, StackMode, Window,
+    ConnectionExt as _, EventMask, ImageFormat, ImageOrder, InputFocus, MapState, StackMode,
+    Window,
 };
 use x11rb::rust_connection::RustConnection;
 
@@ -72,6 +74,20 @@ impl X11 {
     pub fn gorunur_mu(&self, pencere: Window) -> Sonuc<bool> {
         let o = self.b.get_window_attributes(pencere)?.reply()?;
         Ok(o.map_state == MapState::VIEWABLE)
+    }
+
+    /// Ekranda görünenin pikselleri; mavi, yeşil, kırmızı, boş sırasıyla.
+    pub fn goruntu(&self, b: Bolge) -> Sonuc<Vec<u8>> {
+        let g = self
+            .b
+            .get_image(ImageFormat::Z_PIXMAP, self.kok, b.x, b.y, b.en, b.boy, !0)?
+            .reply()?;
+        let beklenen = usize::from(b.en) * usize::from(b.boy) * 4;
+        let sirali = self.b.setup().image_byte_order == ImageOrder::LSB_FIRST;
+        if !sirali || !matches!(g.depth, 24 | 32) || g.data.len() != beklenen {
+            return Err("unsupported screen format".into());
+        }
+        Ok(g.data)
     }
 
     pub fn odak_al(&self, pencere: Window) -> Sonuc<()> {

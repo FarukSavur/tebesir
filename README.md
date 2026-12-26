@@ -21,6 +21,7 @@ English | [Türkçe](README.tr.md)
 - Opens with `Super+C`, over everything on your screen and across all monitors.
 - **Pen, highlighter, line, arrow, rectangle, ellipse, text, notes, numbered markers
   and eraser.**
+- **Screenshots** of the full screen or an area you select, drawings included.
 - **Drawings stay** when you close it and are there when you open it again.
 - **Mouse mode** lets you use the windows below while the drawings stay visible.
 - Move any item, edit text with a double click, undo and redo.
@@ -87,6 +88,11 @@ tebesir --kapat
 
 Drawings are kept only while the app is running. They are not saved to disk.
 
+To keep a picture of your drawings, take a screenshot. `T` captures the monitor under
+the pointer, `A` lets you drag over an area. The toolbar is left out of the picture.
+Screenshots are saved to the `Screenshots` folder inside your Pictures folder and
+copied to the clipboard. They need an X11 session.
+
 The tool keys come from the Turkish names. Hover over a button to see its key.
 
 | Key | Tool |
@@ -109,6 +115,8 @@ The tool keys come from the Turkish names. Hover over a button to see its key.
 | `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo |
 | `Delete` | Delete the selected item |
 | `Ctrl+Delete` | Clear all |
+| `T` | Take a screenshot of the full screen |
+| `A` | Take a screenshot of an area. `Esc` cancels |
 | `Esc` | Finish the text, then close |
 
 ## Development
